@@ -1,0 +1,86 @@
+import numpy as np
+import skfuzzy as fuzz
+from skfuzzy import control as ctrl
+
+distance = ctrl.Antecedent(np.arange(0, 21, 1), 'distance')
+traffic = ctrl.Antecedent(np.arange(0, 101, 1), 'traffic')
+demand = ctrl.Antecedent(np.arange(0, 101, 1), 'demand')
+weather = ctrl.Antecedent(np.arange(0, 101, 1), 'weather')
+rating = ctrl.Antecedent(np.arange(0, 5.1, 0.1), 'rating')
+punctuality = ctrl.Antecedent(np.arange(0, 101, 1), 'punctuality')
+
+price = ctrl.Consequent(np.arange(0, 101, 1), 'price')
+tip = ctrl.Consequent(np.arange(0, 11, 1), 'tip')
+
+distance['short'] = fuzz.trimf(distance.universe, [0, 0, 5])
+distance['medium'] = fuzz.trimf(distance.universe, [3, 10, 15])
+distance['long'] = fuzz.trimf(distance.universe, [10, 20, 20])
+
+traffic['low'] = fuzz.trimf(traffic.universe, [0, 0, 40])
+traffic['medium'] = fuzz.trimf(traffic.universe, [20, 50, 80])
+traffic['high'] = fuzz.trimf(traffic.universe, [60, 100, 100])
+
+demand['low'] = fuzz.trimf(demand.universe, [0, 0, 40])
+demand['medium'] = fuzz.trimf(demand.universe, [20, 50, 80])
+demand['high'] = fuzz.trimf(demand.universe, [60, 100, 100])
+
+weather['bad'] = fuzz.trimf(weather.universe, [0, 0, 40])
+weather['normal'] = fuzz.trimf(weather.universe, [30, 50, 70])
+weather['good'] = fuzz.trimf(weather.universe, [60, 100, 100])
+
+rating['poor'] = fuzz.trimf(rating.universe, [0, 0, 2.5])
+rating['average'] = fuzz.trimf(rating.universe, [2, 3, 4])
+rating['good'] = fuzz.trimf(rating.universe, [3.5, 5, 5])
+
+punctuality['late'] = fuzz.trimf(punctuality.universe, [0, 0, 50])
+punctuality['ontime'] = fuzz.trimf(punctuality.universe, [40, 70, 90])
+punctuality['early'] = fuzz.trimf(punctuality.universe, [70, 100, 100])
+
+price['low'] = fuzz.trimf(price.universe, [0, 0, 40])
+price['medium'] = fuzz.trimf(price.universe, [30, 50, 70])
+price['high'] = fuzz.trimf(price.universe, [60, 80, 100])
+price['very_high'] = fuzz.trimf(price.universe, [80, 100, 100])
+
+tip['none'] = fuzz.trimf(tip.universe, [0, 0, 3])
+tip['low'] = fuzz.trimf(tip.universe, [2, 4, 6])
+tip['medium'] = fuzz.trimf(tip.universe, [5, 7, 9])
+tip['high'] = fuzz.trimf(tip.universe, [8, 10, 10])
+
+r1 = ctrl.Rule(distance['short'] & traffic['low'] & demand['low'], price['low'])
+r2 = ctrl.Rule(distance['short'] & traffic['medium'] & demand['high'], price['medium'])
+r3 = ctrl.Rule(distance['medium'] & traffic['high'] & demand['high'], price['high'])
+r4 = ctrl.Rule(distance['long'] & traffic['medium'] & weather['good'], price['medium'])
+r5 = ctrl.Rule(distance['long'] & traffic['high'] & weather['bad'], price['high'])
+r6 = ctrl.Rule(distance['very_high'] if 'very_high' in distance.terms else distance['long'], price['very_high'])
+r7 = ctrl.Rule(distance['medium'] & traffic['low'] & demand['low'], price['medium'])
+r8 = ctrl.Rule(distance['short'] & traffic['high'] & weather['bad'], price['high'])
+r9 = ctrl.Rule(distance['long'] & weather['bad'], price['high'])
+r10 = ctrl.Rule(distance['medium'] & traffic['medium'] & weather['normal'], price['medium'])
+r11 = ctrl.Rule(rating['good'] & punctuality['early'], tip['high'])
+r12 = ctrl.Rule(rating['average'] & punctuality['ontime'], tip['medium'])
+r13 = ctrl.Rule(rating['poor'] & punctuality['late'], tip['none'])
+r14 = ctrl.Rule(distance['long'] & traffic['high'] & punctuality['ontime'], tip['high'])
+r15 = ctrl.Rule(distance['medium'] & traffic['medium'] & rating['good'], tip['medium'])
+r16 = ctrl.Rule(rating['poor'] & punctuality['late'], tip['none'])
+r17 = ctrl.Rule(distance['long'] & weather['bad'] & rating['good'], tip['high'])
+r18 = ctrl.Rule(distance['short'] & rating['average'] & punctuality['ontime'], tip['low'])
+r19 = ctrl.Rule(distance['long'] & traffic['high'] & punctuality['late'], tip['low'])
+r20 = ctrl.Rule(distance['medium'] & weather['normal'] & rating['good'], tip['medium'])
+
+system = ctrl.ControlSystem([r1,r2,r3,r4,r5,r6,r7,r8,r9,r10,r11,r12,r13,r14,r15,r16,r17,r18,r19,r20])
+
+sim = ctrl.ControlSystemSimulation(system)
+
+sim.input['distance'] = 12
+sim.input['traffic'] = 70
+sim.input['demand'] = 80
+sim.input['weather'] = 30
+sim.input['rating'] = 4.5
+sim.input['punctuality'] = 60
+
+sim.compute()
+print("Giá:", sim.output['price'])
+print("Điểm thưởng:", sim.output['tip'])
+
+price.view(sim=sim)
+tip.view(sim=sim)
