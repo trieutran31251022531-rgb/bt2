@@ -1,0 +1,67 @@
+import numpy as np
+import skfuzzy as fuzz
+from skfuzzy import control as ctrl
+
+rating = ctrl.Antecedent(np.arange(0, 5.1, 0.1), 'rating')
+sales = ctrl.Antecedent(np.arange(0, 101, 1), 'sales')
+profit = ctrl.Antecedent(np.arange(0, 51, 1), 'profit')
+event = ctrl.Antecedent(np.arange(0, 11, 1), 'event')
+competitor = ctrl.Antecedent(np.arange(0, 51, 1), 'competitor')
+
+discount = ctrl.Consequent(np.arange(0, 71, 1), 'discount')
+
+rating['low'] = fuzz.trimf(rating.universe, [0, 0, 4])
+rating['medium'] = fuzz.trimf(rating.universe, [3.5, 4.2, 4.8])
+rating['high'] = fuzz.trimf(rating.universe, [4.5, 5, 5])
+
+sales['low'] = fuzz.trimf(sales.universe, [0, 0, 40])
+sales['medium'] = fuzz.trimf(sales.universe, [20, 50, 80])
+sales['high'] = fuzz.trimf(sales.universe, [60, 100, 100])
+
+profit['low'] = fuzz.trimf(profit.universe, [0, 0, 20])
+profit['medium'] = fuzz.trimf(profit.universe, [10, 25, 40])
+profit['high'] = fuzz.trimf(profit.universe, [30, 50, 50])
+
+event['low'] = fuzz.trimf(event.universe, [0, 0, 4])
+event['medium'] = fuzz.trimf(event.universe, [3, 5, 7])
+event['high'] = fuzz.trimf(event.universe, [6, 10, 10])
+
+competitor['low'] = fuzz.trimf(competitor.universe, [0, 0, 20])
+competitor['medium'] = fuzz.trimf(competitor.universe, [10, 25, 40])
+competitor['high'] = fuzz.trimf(competitor.universe, [30, 50, 50])
+
+discount['very_low'] = fuzz.trimf(discount.universe, [0, 0, 10])
+discount['low'] = fuzz.trimf(discount.universe, [5, 10, 20])
+discount['medium'] = fuzz.trimf(discount.universe, [15, 25, 35])
+discount['high'] = fuzz.trimf(discount.universe, [30, 50, 60])
+discount['very_high'] = fuzz.trimf(discount.universe, [50, 70, 70])
+
+rule1 = ctrl.Rule(rating['high'] & sales['high'] & profit['high'], discount['very_low'])
+
+rule2 = ctrl.Rule(rating['low'] & sales['low'] & profit['high'], discount['high'])
+
+rule3 = ctrl.Rule(event['high'] & competitor['high'], discount['very_high'])
+
+rule4 = ctrl.Rule(rating['medium'] & sales['medium'] & profit['medium'], discount['medium'])
+
+rule5 = ctrl.Rule(competitor['low'] & profit['low'] & sales['high'], discount['very_low'])
+
+rule6 = ctrl.Rule(rating['low'] & event['low'],discount['medium'])
+
+rule7 = ctrl.Rule(sales['low'] & profit['low'],discount['high'])
+
+discount_ctrl = ctrl.ControlSystem([rule1, rule2, rule3, rule4, rule5, rule6, rule7])
+
+discount_sim = ctrl.ControlSystemSimulation(discount_ctrl)
+
+discount_sim.input['rating'] = 4.3
+discount_sim.input['sales'] = 50
+discount_sim.input['profit'] = 15
+discount_sim.input['event'] = 8
+discount_sim.input['competitor'] = 40
+
+discount_sim.compute()
+
+print(" Mức giảm giá đề xuất:", round(discount_sim.output['discount'], 2), "%")
+
+discount.view(sim=discount_sim)
